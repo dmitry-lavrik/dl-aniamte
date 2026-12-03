@@ -1,29 +1,54 @@
 {
   "name": "dl-animate",
-  "version": "0.0.9",
-  "main": "dist/dl-animate.js",
-  "dependencies": {},
-  "devDependencies": {
-    "babel-core": "^6.26.0",
-    "babel-preset-env": "^1.6.1",
-    "babel-preset-es2015": "^6.24.1",
-    "gulp": "^3.9.1",
-    "gulp-babel": "^7.0.0",
-    "gulp-concat": "^2.6.1",
-    "gulp-uglify": "^3.0.0"
+  "version": "1.0.0",
+  "description": "Control CSS transitions and animations with javascript (Vue Transition-like classes, no framework)",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
   },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "demo": "tsup && serve . -l 3000"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0",
+    "serve": "^14.2.8",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
   },
   "author": "Dmitry Lavrik",
   "license": "ISC",
-  "description": "Control CSS animations with javascript!",
   "keywords": [
     "js",
     "javascript",
+    "typescript",
     "css",
     "transitions",
-    "animation"
+    "animation",
+    "transition",
+    "enter",
+    "leave"
   ],
   "repository": {
     "type": "git",

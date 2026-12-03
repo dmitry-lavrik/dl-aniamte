@@ -1,76 +1,79 @@
-> Javascrupt library to control CSS transitions and animations
+# dl-animate
 
-## Idea
+> Tiny TypeScript library that drives CSS transitions and animations with classes — like Vue's `<Transition>`, but in plain JS.
 
-Often we need animate DOM elements, when it show, hide, insert or remove.  
-
-Animations only for javascript have long been outdated. Javascript should control the animation described in CSS.  
-
-This library control CSS animations with 3 classes for show element: 
-*-enter, *-enter-active, *-enter-active-to 
-and 3 classes for hide element:
-*-leave, *-leave-active, *-leave-active-to 
+JavaScript only toggles classes and `display`; the animation itself lives in your CSS.
 
 ## Install
 
-### NPM + Babel
 ```
-$ npm i dl-animate --save
-```
-```js
-import DLAnimate from 'dl-animate/dist/dl-animate-module';
-
-let anyName = new DLAnimate();
+npm i dl-animate
 ```
 
-### Simple
-```html
-<script src="https://unpkg.com/dl-animate"></script>
+```ts
+import { DLAnimate } from 'dl-animate';
+
+const animate = new DLAnimate();            // or: import { dlAnimate } from 'dl-animate' (shared instance)
+
+animate.show(el, { name: 'fade' });
 ```
-## Usage samples on jsfiddle
-You also can find this samples on https://github.com/dmitry-lavrik/dl-aniamte/tree/master/demos  
 
-| Description | Link |
-|---|---|
-| Nice show/hide element |  https://jsfiddle.net/88fg95w1/ |
-| Nice append/remove element |  https://jsfiddle.net/eLhnzLL7/ |
-| Events callback |  https://jsfiddle.net/n8r78jr4/ |
-| Hard duration |  https://jsfiddle.net/hcdcx51f/ |
-| Insert element before other |  https://jsfiddle.net/4qnzL450/ |
-| Keyframes + animation | https://jsfiddle.net/98a4aeee/ |
-| User classNames | https://jsfiddle.net/3vn9j63n/ |
-| Start values in enter-leave classes | https://jsfiddle.net/L74sb1nh/ |
+ESM, CommonJS and TypeScript types are included. There is no global variable; for a plain page use `<script type="module">` and import from a CDN/bundle.
 
-## Methods of DLAnimate instance
+## Classes
 
-### show(DOMElemenet, options)
-Show element with animation only if element is hidden now.
+For `name: 'fade'`:
 
-### hide(DOMElemenet, options)
-Hide element with animation only if element is visible now.
+| Show | Hide | Meaning |
+|---|---|---|
+| `fade-enter` | `fade-leave` | start state, removed on the next frame |
+| `fade-enter-active` | `fade-leave-active` | whole animation: put `transition` / `animation` here |
+| `fade-enter-to` | `fade-leave-to` | end state, added on the next frame |
 
-### insert(parentElemenet, newElement, options, [insertBeforeElement = null])
-Insert newElement to parentElemenet and animate after it.  
+```css
+.fade-enter, .fade-leave-to { opacity: 0; }
+.fade-enter-active, .fade-leave-active { transition: opacity .3s; }
+```
 
-If insertBeforeElement is null, newElement append in parentElemenet.  
+Classes are removed when the animation ends. After hide the element gets `display: none`.
 
-If insertBeforeElement is other child of parentElemenet, newElement will insert before insertBeforeElement.
+## Methods
 
-### remove(DOMElemenet, options)
-Hide element with animation and then remove element from DOM.
+All methods return `Promise<boolean>`: `true` — animation finished, `false` — interrupted by an opposite call, or there was nothing to do.
+
+- `show(el, options)` — show a hidden element.
+- `hide(el, options)` — hide a visible element.
+- `insert(parent, el, options, before = null)` — insert `el` (before `before`, or at the end) and animate it.
+- `remove(el, options)` — hide with animation, then remove from DOM (not removed if interrupted by `show`).
+
+Calls can safely interrupt each other (hover menus, fast clicks): the running animation is cancelled, its classes are cleaned up, and the opposite one starts. Repeating the same call returns the running promise.
 
 ## Options
-It's very important argument for all methods!  
 
-| Name  | Type  | Description  | Default  | Sample  |
-|---|---|---|---|---|
-| name  | String |  string for class names generation |  dl-nothing-doing-class | https://jsfiddle.net/88fg95w1/
-| track  | String |  how we control end of animation (transition, animation, none) | transition | https://jsfiddle.net/98a4aeee/
-| duration  | Number |  integer number to stop animation when track is 'none' | null | https://jsfiddle.net/hcdcx51f/
-| classNames  | Object |  object with class names, which we use instead of auto generated | {} | https://jsfiddle.net/3vn9j63n/
-| beforeEnter  | Function |  callback before element enter | function(el){} | https://jsfiddle.net/n8r78jr4/
-| afterEnter  | Function |  callback when element was entered | function(el){} | https://jsfiddle.net/n8r78jr4/
-| beforeLeave  | Function |  callback before element leave | function(el){} | https://jsfiddle.net/n8r78jr4/
-| afterLeave  | Function |  callback when element was leaved | function(el){} | https://jsfiddle.net/n8r78jr4/
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `name` | `string` | `'dl'` | prefix for generated class names |
+| `track` | `'transition' \| 'animation' \| 'none'` | `'transition'` | what ends the animation. Real durations are read from computed style, so no transition means instant finish, never a hang |
+| `duration` | `number` | `null` | ms, used when `track` is `'none'` |
+| `classNames` | `Partial<ClassNames>` | `{}` | override any of `enter`, `enterActive`, `enterTo`, `leave`, `leaveActive`, `leaveTo` (several classes separated by space) |
+| `respectReducedMotion` | `boolean` | `true` | skip animation when the user prefers reduced motion |
+| `beforeEnter`, `afterEnter`, `beforeLeave`, `afterLeave` | `(el) => void` | | hooks |
 
-A more detailed description in the creation process.
+## Demos
+
+`demos/` — run `npm run demo` and open http://localhost:3000/demos/1-show-hide.html (modules do not load from `file://`)
+
+## Development
+
+```
+npm i
+npm test         # vitest + jsdom
+npm run build    # tsup -> dist (esm, cjs, d.ts)
+```
+
+## Migrating from 0.0.x
+
+- No `window.DLAnimate` anymore: `import { dlAnimate } from 'dl-animate'`.
+- `remove()` now really removes the element.
+- Default class prefix is `dl` instead of `dl-nothing-doing-class`.
+- Old `dist/dl-animate.js` script-tag build is gone.
